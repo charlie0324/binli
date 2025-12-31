@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>新年来一局紧张又刺激的飞行棋吧！</title>
+    <style>
+        :root {
+            --bg-color: #fce4ec; /* 浪漫粉背景 */
+            --grid-gap: 8px;
+            --cell-size: 75px; 
+            
+            /* --- 角色颜色 --- */
+            --soobin-color: #ffda79; 
+            --soobin-dark: #b07d2b;
+            --hyeri-color: #74b9ff;  
+            --hyeri-dark: #2980b9;
+            --seulgi-color: #fff200;
+            --seulgi-dark: #999100;
+            --jaei-color: #00e5ff;
+            --jaei-dark: #008c9e;
+
+            /* 对话框主题 */
+            --dialog-bg: rgba(255, 252, 240, 0.98);
+            --dialog-text: #5d4037;
+            --dialog-border: #e6dcb8;
+            
+            /* 格子颜色 */
+            --cell-normal: #ffffff;
+            --cell-punish: #ffccd5;
+            --cell-bonus: #fff2cc;
+            --cell-start: #ff7675;
+            --cell-mystery: #a29bfe;
+            --cell-end: #ff6b81;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- 0. 拟物化手机开场 --- */
+        #intro-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(200, 200, 200, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 3000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .phone-case {
+            width: 375px;
+            height: 812px;
+            max-width: 95vw;
+            max-height: 95vh;
+            background: #000;
+            border-radius: 40px;
+            padding: 12px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            position: relative;
+            box-sizing: border-box;
+            border: 4px solid #333;
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 25px;
+            background: #000;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            z-index: 3002;
+        }
+
+        .screen-content {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            border-radius: 30px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-header {
+            height: 80px;
+            background: rgba(245, 245, 247, 0.98);
+            border-bottom: 1px solid #e5e5e5;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 15px;
+            box-sizing: border-box;
+            font-weight: 600;
+            font-size: 17px;
+            color: #000;
+            position: relative;
+            z-index: 10;
+        }
+
+        .chat-header .back-btn {
+            position: absolute;
+            left: 20px;
+            bottom: 15px;
+            color: #007aff;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .chat-header .avatar-small {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #999;
+            margin-right: 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 20px 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #fff;
+        }
+        .chat-body::-webkit-scrollbar { display: none; }
+
+        .msg-row {
+            display: flex;
+            width: 100%;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: msgPop 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+        }
+        .msg-row.sent { justify-content: flex-end; }
+        .msg-row.received { justify-content: flex-start; }
+
+        .bubble {
+            max-width: 75%;
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 16px;
+            line-height: 1.4;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .bubble.gray { background: #e9e9eb; color: #000; border-bottom-left-radius: 5px; }
+        .bubble.blue { background: #007aff; color: #fff; border-bottom-right-radius: 5px; }
+
+        .chat-footer {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            background: #fff;
+            opacity: 0;
+            animation: fadeIn 1s 4s forwards;
+            padding-bottom: 30px;
+        }
+
+        .start-game-btn {
+            background: linear-gradient(135deg, #007aff 0%, #0056b3 100%);
+            color: white;
+            border: none;
+            padding: 14px 50px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,122,255,0.25);
+            transition: transform 0.2s;
+        }
+        .start-game-btn:active { transform: scale(0.95); }
+
+        @keyframes msgPop { to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+
+        /* --- 1. 棋盘区域 --- */
+        #game-board-container {
+            flex: 1;
+            overflow: auto;
+            padding: 40px 20px 240px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background-image: 
+                radial-gradient(#e6c3c3 15%, transparent 16%),
+                radial-gradient(#e6c3c3 15%, transparent 16%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            position: relative;
+        }
+
+        #grid-map {
+            display: grid;
+            grid-template-columns: repeat(5, var(--cell-size));
+            grid-gap: var(--grid-gap);
+            position: relative;
+            background: rgba(255,255,255,0.6);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.05);
+            backdrop-filter: blur(5px);
+            max-width: calc(5 * var(--cell-size) + 4 * var(--grid-gap) + 24px); 
+        }
+
+        .map-cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background: var(--cell-normal);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            text-align: center;
+            padding: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.8);
+            color: #666;
+            font-weight: bold;
+            line-height: 1.3;
+            z-index: 1;
+        }
+
+        .cell-id {
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            font-size: 9px;
+            color: #bbb;
+        }
+        
+        .type-bonus { background: var(--cell-bonus); color: #7f6000; }
+        .type-punish { background: var(--cell-punish); color: #8e2a2a; }
+        .type-start { background: var(--cell-start); color: white; box-shadow: 0 4px 15px rgba(255, 118, 117, 0.5); }
+        .type-end { background: var(--cell-end); color: white; font-size: 14px; box-shadow: 0 4px 15px rgba(255, 107, 129, 0.5); }
+        .type-mystery { 
+            background: var(--cell-mystery); 
+            color: white; 
+            font-size: 24px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            border: 2px solid white;
+        }
+
+        /* 棋子 */
+        .pawn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 20;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            border: 3px solid white;
+            top: 0; left: 0;
+        }
+
+        #pawn-soobin { background: var(--soobin-color); color: #8e6e0f; }
+        #pawn-hyeri { background: var(--hyeri-color); }
+        
+        .pawn.active {
+            z-index: 100;
+            transform: scale(1.3) translateY(-15px) !important;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+        }
+
+        .pawn.at-start#pawn-soobin { transform: translate(-50%, -120%); }
+        .pawn.at-start#pawn-hyeri { transform: translate(50%, -120%); }
+
+        /* --- 2. Galgame UI 区域 --- */
+        #galgame-ui {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: auto;
+            min-height: 220px;
+            z-index: 999;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-bottom: 30px;
+            align-items: center; 
+        }
+
+        #dialog-box {
+            width: calc(5 * var(--cell-size) + 4 * var(--grid-gap) + 24px);
+            max-width: 90vw; 
+            background: var(--dialog-bg);
+            color: var(--dialog-text);
+            padding: 20px 25px 25px 25px;
+            box-sizing: border-box;
+            border-radius: 16px;
+            box-shadow: 
+                0 10px 30px rgba(93, 64, 55, 0.1),
+                0 2px 0 rgba(255,255,255,0.8) inset;
+            border: 2px solid var(--dialog-border);
+            display: flex;
+            flex-direction: column;
+            pointer-events: auto;
+            position: relative;
+            min-height: 140px;
+            transition: border-color 0.3s, background-color 0.3s;
+        }
+
+        #name-tag {
+            align-self: flex-start;
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: #eee;
+            color: #666;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        #dialog-content-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        #dialog-text {
+            font-size: 16px;
+            line-height: 1.6;
+            letter-spacing: 0.5px;
+            color: var(--dialog-text);
+            flex: 1;
+            padding-right: 5px;
+        }
+
+        #next-arrow {
+            position: absolute;
+            bottom: -5px;
+            right: 0;
+            font-size: 20px;
+            color: var(--soobin-dark);
+            opacity: 0;
+            transform: translateY(5px);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        #next-arrow.show {
+            opacity: 1;
+            transform: translateY(0);
+            animation: floatArrow 1.5s infinite ease-in-out;
+        }
+
+        @keyframes floatArrow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* --- 3. 静态投掷按钮 --- */
+        #inline-dice-btn {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            z-index: 1001;
+            animation: fadeIn 0.3s;
+        }
+        
+        .static-dice-icon {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border: 2px solid #e6dcb8;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: transform 0.1s;
+        }
+        
+        .static-dice-icon:active { transform: scale(0.9); }
+        .dice-hint { font-size: 10px; color: #999; margin-top: 4px; font-weight: bold; }
+
+        /* --- 4. 全屏骰子动画 --- */
+        #dice-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.3);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(2px);
+        }
+
+        #big-dice {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 60px;
+            border: 4px solid white;
+        }
+
+        .dice-style-soobin { background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%) !important; color: #d35400; }
+        .dice-style-hyeri { background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%) !important; color: white; }
+        .anim-roll-in { animation: rollInSequence 1.5s ease-out forwards; }
+
+        @keyframes rollInSequence {
+            0% { transform: translateY(-500px) rotate(0deg) scale(0.5); opacity: 0; }
+            30% { transform: translateY(0) rotate(360deg) scale(1); opacity: 1; }
+            40% { transform: translateY(-30px) rotate(380deg); }
+            50% { transform: translateY(0) rotate(360deg); }
+            60% { transform: rotate(355deg); }
+            70% { transform: rotate(365deg); }
+            80% { transform: rotate(360deg) scale(1); }
+            90% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- 5. 小游戏掌机弹窗 (Retro Console) --- */
+        #minigame-modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.85);
+            z-index: 3500;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .game-console {
+            width: 320px;
+            background: #e0e0e0;
+            border-radius: 20px 20px 40px 40px;
+            padding: 20px;
+            box-shadow: 0 15px 0 #bbb, 0 30px 60px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 4px solid #d0d0d0;
+            position: relative;
+            transform: scale(0);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .game-console.active { transform: scale(1); }
+
+        .console-screen-frame {
+            background: #555;
+            padding: 15px 30px;
+            border-radius: 15px 15px 40px 15px;
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .console-screen {
+            background: #9bbc0f; /* 经典GB绿 */
+            width: 100%;
+            height: 180px;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: #0f380f;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #0f380f;
+        }
+
+        .minigame-title { font-weight: bold; margin-bottom: 10px; border-bottom: 2px solid #0f380f; width: 100%; padding-bottom: 5px; }
+        
+        /* Mole Game CSS */
+        #mole-grid { 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; 
+            width: 100%; height: 100%; padding: 10px 20px; box-sizing: border-box; 
+        }
+        .mole-hole { 
+            background: rgba(15, 56, 15, 0.2); border-radius: 50%; 
+            position: relative; overflow: hidden; cursor: pointer; border: 2px dashed #0f380f;
+        }
+        .mole { 
+            width: 100%; height: 100%; position: absolute; top: 100%; 
+            transition: top 0.1s; display: flex; justify-content: center; align-items: center; font-size: 28px; 
+        }
+        .mole.up { top: 0; }
+        .game-score { position: absolute; top: 2px; right: 5px; font-size: 12px; font-weight: bold; }
+
+        /* Console Controls */
+        .console-controls { width: 100%; height: 120px; position: relative; }
+        .d-pad { position: absolute; left: 20px; top: 30px; width: 90px; height: 90px; }
+        
+        /* D-Pad Buttons (Clickable) */
+        .d-btn {
+            position: absolute; background: #333; cursor: pointer;
+            box-shadow: inset 1px 1px 2px rgba(255,255,255,0.2), 2px 2px 0 #111;
+        }
+        .d-btn:active { transform: translate(1px, 1px); box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5); }
+        
+        .d-left { top: 30px; left: 0; width: 30px; height: 30px; border-radius: 4px 0 0 4px; }
+        .d-right { top: 30px; left: 60px; width: 30px; height: 30px; border-radius: 0 4px 4px 0; }
+        .d-up { top: 0; left: 30px; width: 30px; height: 30px; border-radius: 4px 4px 0 0; }
+        .d-down { top: 60px; left: 30px; width: 30px; height: 30px; border-radius: 0 0 4px 4px; }
+        .d-center { top: 30px; left: 30px; width: 30px; height: 30px; background: #333; pointer-events: none; } /* just visual */
+
+        .ab-btns {
+            position: absolute; right: 20px; top: 40px;
+            display: flex; gap: 15px; transform: rotate(-20deg);
+        }
+        .btn-round {
+            width: 35px; height: 35px; border-radius: 50%;
+            background: #a9364a; box-shadow: 2px 2px 0 #7a1c2d;
+            cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+            color: rgba(0,0,0,0.3); font-weight: bold; font-size: 12px;
+        }
+        .btn-round:active { transform: translate(1px, 1px); box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3); }
+
+        /* --- 6. 信件系统 --- */
+        #letter-modal {
+            position: fixed; top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(255, 250, 240, 0.7);
+            z-index: 4000;
+            display: none; justify-content: center; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        #letter-choice-panel {
+            background: #fffbf0; padding: 30px; border-radius: 20px;
+            text-align: center; width: 80%; max-width: 400px;
+            display: flex; flex-direction: column; gap: 15px;
+            animation: fadeIn 0.5s; border: 2px solid #e6dcb8;
+            box-shadow: 0 10px 40px rgba(93, 64, 55, 0.15);
+        }
+
+        .choice-btn {
+            background: white; border: 1px solid #dcdde1;
+            padding: 18px 20px; border-radius: 12px;
+            font-size: 16px; color: #5d4037; cursor: pointer;
+            transition: all 0.2s; text-align: left;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; align-items: center;
+        }
+        .choice-btn::before { content: '✉️'; margin-right: 10px; font-size: 1.2em; }
+        .choice-btn:hover { background: #fff; transform: translateX(5px) translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-color: #ffca3a; }
+
+        #letter-paper-view {
+            display: none; width: 85%; max-width: 500px; height: 65vh;
+            background: #fff; padding: 40px 30px; border-radius: 4px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05), 0 15px 40px rgba(0,0,0,0.2);
+            position: relative; overflow-y: auto;
+            font-family: 'Songti SC', 'STSong', serif; color: #333;
+            line-height: 2em; font-size: 18px;
+            background-image: repeating-linear-gradient(white 0px, white 31px, #eee 32px);
+            animation: slideUp 0.5s;
+        }
+        #letter-paper-view::after {
+            content: 'From My Heart'; position: absolute; top: 20px; right: 20px;
+            border: 2px dashed #ff7675; color: #ff7675; padding: 5px 10px;
+            font-family: sans-serif; font-size: 12px; transform: rotate(-10deg); opacity: 0.6;
+        }
+
+        .letter-content { margin-top: 10px; white-space: pre-wrap; }
+        .letter-signature { margin-top: 40px; text-align: right; font-weight: bold; font-style: italic; }
+        .letter-close-btn {
+            margin-top: 30px; padding: 12px 35px;
+            background: #ff7675; color: white; border: none; border-radius: 25px;
+            cursor: pointer; display: block; margin-left: auto; margin-right: auto;
+            font-weight: bold; box-shadow: 0 4px 10px rgba(255, 118, 117, 0.4);
+        }
+
+        /* --- 7. 结局画面 --- */
+        #ending-screen {
+            position: fixed; top: 0; left: 0;
+            width: 100vw; height: 100vh; background: black; color: white;
+            z-index: 5000; display: none; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .end-title { font-size: 32px; font-weight: 300; margin-bottom: 20px; letter-spacing: 5px; opacity: 0; animation: fadeIn 2s forwards 0.5s; }
+        .end-sub { font-size: 14px; color: #888; opacity: 0; animation: fadeIn 2s forwards 2s; }
+        .replay-btn {
+            margin-top: 50px; padding: 12px 30px; border: 1px solid white;
+            background: transparent; color: white; font-size: 14px; letter-spacing: 2px;
+            cursor: pointer; opacity: 0; animation: fadeIn 2s forwards 3s; transition: all 0.3s;
+        }
+        .replay-btn:hover { background: white; color: black; }
+
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* 响应式 */
+        @media (min-width: 600px) {
+            #grid-map { grid-template-columns: repeat(8, var(--cell-size)); }
+            #grid-map { max-width: calc(8 * var(--cell-size) + 7 * var(--grid-gap) + 24px); }
+            #dialog-box { width: calc(8 * var(--cell-size) + 7 * var(--grid-gap) + 24px); }
+            .bubble { max-width: 500px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 0. 拟物化手机开场 -->
+    <div id="intro-container">
+        <div class="phone-case">
+            <div class="phone-notch"></div>
+            <div class="screen-content">
+                <div class="chat-header">
+                    <div class="back-btn">‹ <span>消息</span></div>
+                    <div class="avatar-small">惠</div>
+                    <span>惠利姐姐 🤍</span>
+                </div>
+                <div class="chat-body" id="chat-body"></div>
+                <div class="chat-footer">
+                    <button class="start-game-btn" onclick="endIntro()">去见姐姐 ❤️</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. 棋盘容器 -->
+    <div id="game-board-container" style="opacity: 0; transition: opacity 1s;">
+        <div id="grid-map">
+            <!-- JS 生成 -->
+            <div id="pawn-soobin" class="pawn">彬</div>
+            <div id="pawn-hyeri" class="pawn">惠</div>
+        </div>
+    </div>
+
+    <!-- 2. Galgame UI -->
+    <div id="galgame-ui" style="opacity: 0; transition: opacity 1s;">
+        <div id="dialog-box">
+            <div id="name-tag">系统</div>
+            <div id="dialog-content-area">
+                <div id="dialog-text"></div>
+                <div id="next-arrow">▼</div>
+            </div>
+            <div id="inline-dice-btn">
+                <div class="static-dice-icon">🎲</div>
+                <div class="dice-hint">点击投掷</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 全屏过场动画层 -->
+    <div id="dice-overlay">
+        <div id="big-dice">?</div>
+    </div>
+
+    <!-- 4. 小游戏掌机弹窗 -->
+    <div id="minigame-modal">
+        <div class="game-console" id="game-console">
+            <div class="console-screen-frame">
+                <div class="console-screen" id="console-screen-content">
+                    <!-- 动态内容 -->
+                </div>
+            </div>
+            <div class="console-controls">
+                <div class="d-pad">
+                    <div class="d-center"></div>
+                    <div class="d-btn d-left"></div>
+                    <div class="d-btn d-right"></div>
+                    <div class="d-btn d-up"></div>
+                    <div class="d-btn d-down"></div>
+                </div>
+                <div class="ab-btns">
+                    <div class="btn-round" id="btn-b">B</div>
+                    <div class="btn-round" id="btn-a">A</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 信件系统弹窗 -->
+    <div id="letter-modal">
+        <!-- 选择面板 -->
+        <div id="letter-choice-panel">
+            <h3 style="margin-bottom: 20px; color:#8d6e63; font-weight:normal;">✨ 捡到了一封掉落的信...</h3>
+            <button class="choice-btn" onclick="showLetter('soobin')">1. 好像是受彬写给惠利的</button>
+            <button class="choice-btn" onclick="showLetter('hyeri')">2. 好像是惠利写给受彬的</button>
+            <button class="choice-btn" onclick="showLetter('cat')">3. 好像是一个奇怪的白花猫写的</button>
+            <button class="choice-btn" onclick="showLetter('all')">4. 三封信我都想看！</button>
+        </div>
+        
+        <!-- 信纸展示 -->
+        <div id="letter-paper-view">
+            <div id="letter-text-container" class="letter-content"></div>
+            <div id="letter-sign-container" class="letter-signature"></div>
+            <button class="letter-close-btn" onclick="closeLetter()">收起信件</button>
+        </div>
+    </div>
+
+    <!-- 6. 结局画面 -->
+    <div id="ending-screen">
+        <div class="end-title">HAPPY NEW YEAR</div>
+        <div class="end-sub">Thanks for Playing</div>
+        <div class="end-sub" style="margin-top: 10px;">Create by 查理白花猫 & You</div>
+        <button class="replay-btn" onclick="location.reload()">REPLAY</button>
+    </div>
+
+    <script>
+        // ================= 数据定义 =================
+        
+        // 地图数据 (WLW 向优化)
+        const mapData = [
+            { t: "起点", type: "start" }, // 0
+            { t: "十指紧扣\n20秒", type: "normal" }, // 1
+            { t: "深情对视\n10秒", type: "normal" }, // 2
+            { t: "学猫叫", type: "normal" }, // 3
+            { t: "后退2格", type: "punish" }, // 4 
+            { t: "帮对方\n整理碎发", type: "normal" }, // 5
+            { t: "互相涂\n润唇膏", type: "normal" }, // 6
+            { t: "【福利】\n靠肩膀30秒", type: "bonus" }, // 7
+            { t: "前进2格", type: "bonus" }, // 8 
+            { t: "比手掌\n大小", type: "normal" }, // 9
+            { t: "说一句\n让人心动的话", type: "normal" }, // 10
+            { t: "模仿对方\n撒娇", type: "normal" }, // 11
+            { t: "学小狗叫", type: "normal" }, // 12
+            { t: "后退3格", type: "punish" }, // 13
+            { t: "耳边说\n悄悄话", type: "normal" }, // 14
+            { t: "背后拥抱\n20秒", type: "normal" }, // 15
+            { t: "大力拥抱\n20秒", type: "normal" }, // 16
+            { t: "？", type: "mystery" }, // 17 穿越点
+            { t: "Air Pocky\n(假装吃饼干)", type: "normal" }, // 18
+            { t: "唱情歌\n一段", type: "normal" }, // 19
+            { t: "夸赞对方\n三个优点", type: "normal" }, // 20
+            { t: "后退2格", type: "punish" }, // 21 
+            { t: "亲吻手背", type: "normal" }, // 22
+            { t: "【福利】\n亲脸颊", type: "bonus" }, // 23
+            { t: "前进2格", type: "bonus" }, // 24 
+            { t: "让对方\n挠痒痒", type: "punish" }, // 25
+            { t: "弹额头\n(轻轻的)", type: "punish" }, // 26
+            { t: "摸摸头\n说乖", type: "normal" }, // 27
+            { t: "后退3格", type: "punish" }, // 28 
+            { t: "闭眼让对方\n画爱心", type: "normal" }, // 29
+            { t: "用口红\n互相画脸", type: "punish" }, // 30
+            { t: "【福利】\n亲额头", type: "bonus" }, // 31
+            { t: "前进2格", type: "bonus" }, // 32
+            { t: "对视10秒\n不许笑", type: "normal" }, // 33
+            { t: "拍贴贴\n合照", type: "normal" }, // 34
+            { t: "整理\n衣领", type: "normal" }, // 35
+            { t: "【福利】\nKiss 5秒", type: "bonus" }, // 36
+            { t: "前进3格", type: "bonus" }, // 37
+            { t: "磨鼻子\n10下", type: "normal" }, // 38 [修改]
+            { t: "碰额头\n感应电波", type: "normal" }, // 39
+            { t: "回到\n第30格", type: "punish" }, // 40
+            { t: "说出对方\n最美的地方", type: "normal" }, // 41
+            { t: "【福利】\n公主抱/背", type: "bonus" }, // 42
+            { t: "前进2格", type: "bonus" }, // 43
+            { t: "说一句\n心里话", type: "normal" }, // 44 [更新]
+            { t: "按摩肩膀\n30秒", type: "normal" }, // 45
+            { t: "后退5格", type: "punish" }, // 46
+            { t: "深情对视\n并拥抱", type: "normal" }, // 47
+            { t: "说一句\n我爱你", type: "bonus" }, // 48
+            { t: "回到36格", type: "punish" }, // 49
+            { t: "终点\n新年快乐", type: "end" } // 50
+        ];
+
+        // iMessage 脚本
+        const chatScript = [
+            { sender: 'gray', text: '受彬啊~' },
+            { sender: 'gray', text: '今晚跨年打算做什么？' },
+            { sender: 'blue', text: '就准备在家里吃饭...' },
+            { sender: 'blue', text: '没关系姐姐...' },
+            { sender: 'gray', text: '要不要来我家？' },
+            { sender: 'gray', text: '想和你一起过。' },
+            { sender: 'gray', text: '我想你了...' },
+            { sender: 'blue', text: '！！！' },
+            { sender: 'blue', text: '惠利姐姐我也想见你！' },
+            { sender: 'blue', text: '我现在就过去！等我！' }
+        ];
+
+        // 游戏剧本流程
+        const scriptFlow = [
+            // --- 开场 ---
+            [
+                { type: 'text', who: '系统', text: '明明才三天没见，李惠利就已经觉得快受不了了。' },
+                { type: 'text', who: '系统', text: '她觉得工作很有趣，但在恋爱中也让人觉得烦忧。剧组的工作太过忙碌，她经常缺席女友的重要场合。买飞行棋是好友的提议，那家伙贼兮兮地直接买飞行棋寄到了李惠利家里。' },
+                { type: 'text', who: 'soobin', text: '“姐姐要和我玩飞行棋游戏？' },
+                { type: 'text', who: '系统', text: '思绪被郑受彬打回现实，李惠利的脸有些微微泛红，可能是首尔的冬天太冷。' },
+                { type: 'text', who: 'hyeri', text: '“那你喜欢吗？”' },
+                { type: 'text', who: 'system', text: '郑受彬看着棋盘上那些写满“亲吻”、“拥抱”的格子，紧张地握紧手心。' },
+                { type: 'text', who: 'soobin', text: '“喜欢... 只要是和姐姐一起。”' },
+                { type: 'text', who: 'system', text: '郑受彬觉得年上工作忙碌，偶尔也是一个能够得到特殊照顾和补偿的好机会。尤其是在...跨年夜。2025是一个值得把记忆珍贵地埋起来的年份。2026...她的新年愿望是希望李惠利永远在她身边。' },
+            ],
+            // 1. 受彬 -> 3
+            [
+                { type: 'roll', who: 'soobin', val: 3 }, 
+                { type: 'move', who: 'soobin', to: 3 }, 
+                { type: 'text', who: 'system', text: '郑受彬看着脚下的格子：【学猫叫】' },
+                { type: 'text', who: 'soobin', text: '“姐姐...”郑受彬晃了晃李惠利的手臂，“在这里有点难为情...”' },
+                { type: 'text', who: 'hyeri', text: '“可是，大家不都说受彬是小猫吗？”李惠利捏了捏郑受彬的脸，比划双手在她脑袋上比了一个猫耳朵。' },
+                { type: 'text', who: 'soobin', text: '“喵...”(声音极小)' },
+                { type: 'text', who: 'hyeri', text: '“好可爱的小猫。”李惠利想吻上郑受彬的嘴唇，被郑受彬轻轻推开了' },
+                { type: 'text', who: 'soobin', text: '“姐姐现在亲我算不算作弊？还没有到可以接吻的格子...”' },
+                { type: 'text', who: 'hyeri', text: '“我没发现原来受彬是个小气鬼呢...”' }
+            ],
+            // 2. 惠利 -> 2
+            [
+                { type: 'roll', who: 'hyeri', val: 4 },
+                { type: 'move', who: 'hyeri', to: 4 }, 
+                { type: 'text', who: 'hyeri', text: '“哎呀！”李惠利看着【后退2格】假装不甘心地拍了一下大腿。' },
+                { type: 'move', who: 'hyeri', to: 2 }, 
+                { type: 'text', who: 'soobin', text: '郑受彬牵起李惠利的手，指了指棋盘说，“姐姐，你看退回去是什么？”' },
+                { type: 'text', who: 'system', text: '第2格：【深情对视10秒】' },
+                { type: 'text', who: 'soobin', text: '郑受彬凑近了李惠利的脸，就像是3月份那次醉酒后突然地靠近。' },
+                { type: 'text', who: 'system', text: '对视对她们来说不算是多难的事情，互相注视着爱人的眼睛而忍住不接吻才是难事。窗外断断续续传来了庆祝的声音，某种在心里炸开的，像火花一样的情感在两人心中再次翻涌。无论多少次对视，还是会爱上面前这个人。' },
+                { type: 'text', who: 'hyeri', text: '“受彬...”李惠利用额头贴了贴郑受彬的脸颊，“眼睛很漂亮。”' },
+                { type: 'text', who: 'soobin', text: '“姐姐的眼睛更像是我的珍珠。”' },
+            ],
+            // 3. 受彬 -> 10
+            [
+                { type: 'roll', who: 'soobin', val: 5 },
+                { type: 'move', who: 'soobin', to: 8 }, 
+                { type: 'text', who: 'soobin', text: '“姐姐你看，今天我运气真好！”郑受彬看着【前进2格】。' },
+                { type: 'text', who: 'hyeri', text: '李惠利笑着看她。' },
+                { type: 'move', who: 'soobin', to: 10 }, 
+                { type: 'text', who: 'soobin', text: '跳到了第10格：【说一句让人心动的话】。' },
+                { type: 'text', who: 'soobin', text: '她清了清嗓子，认真地看着惠利：“姐姐今天好漂亮。”' },
+                { type: 'text', who: 'hyeri', text: '“只是今天吗？”惠利故意皱了皱眉，佯装出困扰的样子。' },
+                { type: 'text', who: 'soobin', text: '郑受彬却突然当真，郑重其事地说，“是每一天!!!!每一个明天都比昨天要漂亮！”' },
+                { type: 'text', who: 'hyeri', text: '“老了也漂亮？”' },
+                { type: 'text', who: 'soobin', text: '“老了也是最漂亮的。”' },
+                { type: 'text', who: 'hyeri', text: '李惠利笑着倒在郑受彬的怀里，“傻瓜啊。”' }
+            ],
+            // 4. 惠利 -> 7
+            [
+                { type: 'roll', who: 'hyeri', val: 5 },
+                { type: 'move', who: 'hyeri', to: 7 }, 
+                { type: 'text', who: 'hyeri', text: '棋子停在了【福利：让对方揉肩30秒】。' },
+                { type: 'text', who: 'hyeri', text: '李惠利顺势倒在了郑受彬的肩膀上：“受彬的肩膀借我靠一会儿吧，最近的工作好累。”' },
+                { type: 'text', who: 'soobin', text: '“姐姐辛苦了。”郑受彬伸手轻轻摸了摸她的头发，温柔地开始揉捏肩膀。李惠利最近工作堆成了山，好不容易休息，也不愿意歇着，总是忙上忙下。但郑受彬知道，李惠利就是这样的人，这样的严肃、认真的姐姐，无论什么时候都会让她心动。朋友也会问她，女友这么忙就不寂寞吗？郑受彬想，只要李惠利开心，怎样都不寂寞。' }
+            ],
+            // 5. 受彬 -> 16
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 16 }, 
+                { type: 'text', who: 'system', text: '第16格：【大力拥抱对方20秒】' },
+                { type: 'text', who: 'soobin', text: '不需要任何语言提示，郑受彬张开双臂，像一只张开臂膀的美洲豹。' },
+                { type: 'text', who: 'hyeri', text: '李惠利笑着扑进她怀里，温热的气息包裹着李惠利。李惠利感觉到了安全。一种让人安心又让心脏砰砰跳动的安全。李惠利想，她真的很爱郑受彬。' },
+                { type: 'text', who: 'soobin', text: '“惠利姐姐我爱你。”' },
+                { type: 'text', who: 'hyeri', text: '“突然表白吗...？”' },
+                { type: 'text', who: 'soobin', text: '“总觉得是姐姐让我说的。”' },
+                { type: 'text', who: 'system', text: '屋里的空气好像更热了。紧紧抱着的两人体温逐渐相同，时间仿佛静止了。' }
+            ],
+            // 6. 受彬 -> 17 (穿越 + 打毒唯)
+            [
+                { type: 'roll', who: 'soobin', val: 1 }, 
+                { type: 'move', who: 'soobin', to: 17 },
+                { type: 'text', who: 'system', text: '郑受彬又扔了一次骰子。棋子停在了第17格：【？】' },
+                { type: 'text', who: 'system', text: '突然，棋盘上的问号发出了奇异的光芒。客厅的空气似乎凝固了。' },
+                { type: 'text', who: 'seulgi', text: '“刘在伊，我刚刚明明不是在这个格子的...”' },
+                { type: 'text', who: 'jaei', text: '“瑟琪啊，你刚刚看错了，明明你就是在【脱光所有衣服】的格子啊。”' },
+                { type: 'text', who: 'hyeri', text: '“等等...我好像听到了在伊和瑟琪的声音...” 李惠利降低声音，悄悄地在郑受彬耳朵旁说话。' },
+                { type: 'text', who: 'soobin', text: '“听起来她们也在玩飞行棋呢...只是版本不一样。”' },
+                { type: 'text', who: 'seulgi', text: '“好吧...在伊，你别帮我脱，我自己来。”' },
+                { type: 'text', who: 'jaei', text: '“你自己脱会着凉的，庆尚的冬天也很冷呢。”' },
+                { type: 'text', who: 'hyeri', text: '李惠利脸有些红，“居然还有这种版本的飞行棋？”' },
+                { type: 'text', who: 'soobin', text: '“姐姐居然没有买。”' },
+                { type: 'text', who: 'jaei', text: '“瑟琪你有听到其他人的声音吗？”' },
+                { type: 'text', who: 'seulgi', text: '“没有...我”禹瑟琪的声音有些发抖，“在伊你慢点..."' },
+                { type: 'text', who: 'system', text: '声音消失了，棋盘上突然出现了一个游戏机。冒出了源源不断的地鼠，看来只有把它们打下去才能回到真实世界了。' },
+                { type: 'minigame', game: 'mole' },
+                { type: 'text', who: 'soobin', text: '“呼...真神奇啊，居然能遇到瑟琪和在伊。”' },
+                { type: 'text', who: 'hyeri', text: '“她们也过得很幸福呢。”' },
+                { type: 'text', who: 'soobin', text: '“姐姐下次也买那个版本的飞行棋吧。”' },
+                { type: 'text', who: 'hyeri', text: '“...”' },
+                { type: 'text', who: 'hyeri', text: '“...”' },
+                { type: 'text', who: 'hyeri', text: '“嗯。”' }
+            ],
+            // 7. 惠利 -> 10
+            [
+                { type: 'roll', who: 'hyeri', val: 6 },
+                { type: 'move', who: 'hyeri', to: 13 },
+                { type: 'text', who: 'system', text: '李惠利扔出了6点，停在了第13格：【后退3格】。' },
+                { type: 'move', who: 'hyeri', to: 10 },
+                { type: 'text', who: 'hyeri', text: '“啊... 又回到了第10格。”' },
+                { type: 'text', who: 'system', text: '第10格：【说一句让人心动的话】。' },
+                { type: 'text', who: 'hyeri', text: '李惠利想了想，认真地说：“新的一年，受彬要健康。”' },
+                { type: 'text', who: 'soobin', text: '郑受彬点了点头，：“姐姐也要健康。”' },
+                { type: 'text', who: 'hyeri', text: '“要多吃饭。”' },
+                { type: 'text', who: 'soobin', text: '“姐姐也要多吃饭。”' },
+                { type: 'text', who: 'hyeri', text: '“要多想起我。”' },
+                { type: 'text', who: 'soobin', text: '“无时无刻都在想你。”' },
+                { type: 'text', who: 'hyeri', text: '“犯规啊，”李惠利笑了，“是我说心动的话，不是你说。”' },
+                { type: 'text', who: 'soobin', text: '“姐姐不说话就让我心动了，算不算犯规呢？”' },
+                { type: 'text', who: 'hyeri', text: '“原来受彬是个爱调情的家伙。”' },
+                { type: 'text', who: 'soobin', text: '“姐姐是个别扭的家伙。”' }
+            ],
+            // 8. 受彬 -> 23
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 23 },
+                { type: 'text', who: 'system', text: '郑受彬扔出了6点，停在了第23格：【福利：亲脸颊】。' },
+                { type: 'text', who: 'soobin', text: '“姐姐...” 郑受彬仰起头，指了指自己的脸颊。' },
+                { type: 'text', who: 'hyeri', text: '李惠利凑过去，在郑受彬脸上重重地吻了一下。' },
+                { type: 'text', who: 'hyeri', text: '“我闻到了受彬今天涂了我送给你的身体乳。”' },
+                { type: 'text', who: 'soobin', text: '“喜欢吗？” ' },
+                { type: 'text', who: 'hyeri', text: '“有不喜欢的理由吗？”' },
+                { type: 'text', who: 'soobin', text: '“如果姐姐今天买的是另一版本的飞行棋就好了...” ' },
+                { type: 'text', who: 'hyeri', text: '“看来是姐姐的错。”' }
+            ],
+            // 9. 惠利 -> 16
+            [
+                { type: 'roll', who: 'hyeri', val: 6 },
+                { type: 'move', who: 'hyeri', to: 16 },
+                { type: 'text', who: 'system', text: '李惠利奋起直追，来到了第16格。【大力拥抱20s】' },
+                { type: 'text', who: 'hyeri', text: '李惠利紧紧地抱住面前这个人，大力呼吸着她的气息，“受彬，我也觉得这个版本的飞行棋买得不好。”' },
+                { type: 'text', who: 'soobin', text: '“是哪里不好呢？” ' },
+                { type: 'text', who: 'hyeri', text: '“让人的心觉得很痒，像小精灵在用羽毛挠痒痒。”' },
+                { type: 'text', who: 'system', text: '郑受彬脱掉了一件毛衣，露出更贴合皮肤的内衬。' },
+                { type: 'text', who: 'soobin', text: '“这样会不会让姐姐的心更宁静呢。” ' },
+                { type: 'text', who: 'hyeri', text: '“可能...”李惠利把头埋进郑受彬的脖颈里，“可能吧。”' }
+            ],
+            // 10. 受彬 -> 29 -> 31
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 29 },
+                { type: 'text', who: 'system', text: '郑受彬直接来到了第29格：【闭眼让对方画爱心】。' },
+                { type: 'text', who: 'hyeri', text: '“闭眼吧。”李惠利笑着说。' },
+                { type: 'text', who: 'system', text: '李惠利伸出手指，在郑受彬的手心轻轻画了一个爱心。热热痒痒的触感让郑受彬缩了一下手，好像感觉到了某种微弱的电流。脱掉一件衣服后，这种电流流过的感受更加明显。' },
+                { type: 'roll', who: 'soobin', val: 2 },
+                { type: 'move', who: 'soobin', to: 31 },
+                { type: 'text', who: 'system', text: '因为刚才的6点奖励，郑受彬再投一次。到了第31格：【福利：亲额头】。' },
+                { type: 'text', who: 'hyeri', text: '李惠利虔诚地留下了一个吻。都说亲吻额头相比于嘴唇与脸颊是更加神圣的吻，有点像信徒在虔诚地亲吻她的神明。李惠利突然想到了求婚的时候，她也要这样亲吻郑受彬的额头。这不算是...太遥远的事。' }
+            ],
+            // 11. 惠利 -> 22
+            [
+                { type: 'roll', who: 'hyeri', val: 6 },
+                { type: 'move', who: 'hyeri', to: 22 },
+                { type: 'text', who: 'system', text: '李惠利来到了第22格：【亲吻手背】。' },
+                { type: 'text', who: 'hyeri', text: '李惠利拉过郑受彬的手，慢慢地吻着郑受彬的手背。命运好像在提前装扮一场婚礼。' },
+                { type: 'text', who: 'soobin', text: '“我愿意。” ' },
+                { type: 'text', who: 'hyeri', text: '“嗯？”' },
+                { type: 'text', who: 'soobin', text: '“难道姐姐刚才不是在想这件事吗？” ' },
+                { type: 'text', who: 'hyeri', text: '“真厉害...受彬是怎么猜到的？”' },
+                { type: 'text', who: 'soobin', text: '“从刚才亲额头开始，姐姐的眼神就像在看新娘。除了我，还有谁会是李惠利的新娘呢？” ' },
+                { type: 'text', who: 'hyeri', text: '“对呀，”李惠利笑着又亲了一下郑受彬的手背，“对呀。”' }
+            ],
+            // 12. 受彬 -> 37 -> 40
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 37 },
+                { type: 'text', who: 'system', text: '第37格：【前进3格】！' },
+                { type: 'move', who: 'soobin', to: 40 },
+                { type: 'text', who: 'soobin', text: '“太好了！哎？等等...”' },
+                { type: 'text', who: 'system', text: '第40格：【惩罚：回到第30格】。' },
+                { type: 'move', who: 'soobin', to: 30 },
+                { type: 'text', who: 'soobin', text: '“啊... 怎么会这样...” 郑受彬垂下了头，抓着李惠利的手晃来晃去，“看来只能等等姐姐了。”' },
+                { type: 'text', who: 'hyeri', text: '“受彬玩得这么认真，看来我也不能随便玩了。”李惠利笑道。' },
+                { type: 'text', who: 'soobin', text: '“好熟悉的话...”' },
+            ],
+            // 13. 惠利 -> 25
+            [
+                { type: 'roll', who: 'hyeri', val: 6 },
+                { type: 'move', who: 'hyeri', to: 28 },
+                { type: 'text', who: 'system', text: '李惠利来到了第28格：【后退3格】。' },
+                { type: 'move', who: 'hyeri', to: 25 },
+                { type: 'text', who: 'system', text: '退到了第25格：【让对方挠痒痒】。' },
+                { type: 'text', who: 'soobin', text: '郑受彬坏笑着伸出手，李惠利怕痒地缩成一团，两个人倒在地上，呼吸声逐渐紊乱。' },
+                { type: 'text', who: 'hyeri', text: '“我想我...要犯规了。”' },
+                { type: 'text', who: 'system', text: '李惠利的吻很重，快让人喘不上气。但郑受彬总能习惯李惠利在情欲弥漫时接吻的方式，一种霸道的，要占领的方式。' },
+                { type: 'text', who: 'soobin', text: '郑受彬也脱掉了李惠利的一件衣服，却郑重其事地说，“作为姐姐犯规的惩罚...”' }
+            ],
+            // 14. 受彬 (6->36) + (2->38 磨鼻子)
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 36 },
+                { type: 'text', who: 'system', text: '第36格：【福利：Kiss 5秒】。' },
+                { type: 'text', who: 'soobin', text: '郑受彬绕开嘴唇，因为衣物褪去了一件，更容易亲吻到脖子。' },
+                { type: 'text', who: 'system', text: '一秒，两秒... 五秒过后，李惠利的脖子上留下了一个浅浅的印记。来自一只大型猫科动物的标记。作为奖励，郑受彬再次抛掷。' },
+                { type: 'roll', who: 'soobin', val: 2 },
+                { type: 'move', who: 'soobin', to: 38 },
+                { type: 'text', who: 'system', text: '稳稳停在了第38格：【磨鼻子10下】。' },
+                { type: 'text', who: 'system', text: '郑受彬凑得更近了，鼻尖轻轻蹭着李惠利的鼻尖。' },
+                { type: 'text', who: 'soobin', text: '“一、二、三...” 彼此的呼吸交缠在一起，郑受彬想起了更隐秘的故事。李惠利的鼻子生得确实漂亮，不仅接吻的时候会轻轻顶到人的脸颊，在更亲密的时候顶起来更是过分。' },
+                { type: 'text', who: 'hyeri', text: '“你在想什么...?”' },
+                { type: 'text', who: 'soobin', text: '"想你。"' },
+                { type: 'text', who: 'hyeri', text: '李惠利没忍住笑了出来，“我猜到了。”' }
+            ],
+            // 15. 惠利 -> 33
+            [
+                { type: 'roll', who: 'hyeri', val: 6 },
+                { type: 'move', who: 'hyeri', to: 31 },
+                { type: 'text', who: 'system', text: '第31格：【亲手指】。' },
+                { type: 'text', who: 'hyeri', text: '李惠利抓起郑受彬的食指，伸出舌头轻轻舔了一口。她感受到了面前的人这个人在轻轻发抖。' },
+                { type: 'text', who: 'hyeri', text: '于是没忍住，又轻轻咬了一口。看来...今天也做不到早睡了。' },
+                { type: 'roll', who: 'hyeri', val: 2 },
+                { type: 'move', who: 'hyeri', to: 33 },
+                { type: 'text', who: 'system', text: '前进2格，到了第33格：【对视10秒不许笑】。' },
+                { type: 'text', who: 'soobin', text: '郑受彬还没从刚才的氛围中抽离出来，结果刚对视3秒，郑受彬就忍不住别开了眼睛。明明在棋盘上更接近胜利的是她，却好像一步步被李惠利生吞了。' },
+                { type: 'text', who: 'hyeri', text: '李惠利忍不住笑了出来：“原来我们受彬，到现在还是没办法和我对视吗？”' },
+                { type: 'text', who: 'soobin', text: '“但先笑出来的是姐姐。”' },
+                { type: 'text', who: 'hyeri', text: '“看来我们都输了呀。”' }
+            ],
+            // 16. 受彬 -> 44 (6)
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 44 },
+                { type: 'text', who: 'system', text: '郑受彬来到了第44格：【说一句平时憋了很久的话】。' },
+                { type: 'text', who: 'soobin', text: '郑受彬低下头，深吸了一口气：“我希望姐姐可以多陪陪我。”' },
+                { type: 'text', who: 'hyeri', text: '“为什么这句话平时会憋这么久呢？”' },
+                { type: 'text', who: 'soobin', text: '“可能因为姐姐太忙了，对工作太认真了，我不忍心说，怕姐姐烦恼。”' },
+                { type: 'text', who: 'hyeri', text: '“那以后多多告诉我吧，受彬。”李惠利抱住她，”我也想能够多陪陪你。我们是恋人，什么都可以说。“' },
+                { type: 'text', who: 'hyeri', text: '“不仅是快乐，还有你的委屈，和你的痛苦。”' },
+                { type: 'text', who: 'soobin', text: '“好。”' }
+            ],
+            // 17. 惠利 -> 39
+            [
+                { type: 'roll', who: 'hyeri', val: 6 },
+                { type: 'move', who: 'hyeri', to: 39 },
+                { type: 'text', who: 'system', text: '李惠利来到了第39格：【碰额头，感应电波】。' },
+                { type: 'text', who: 'hyeri', text: '“让我感应一下，受彬现在在想什么呢...”' },
+                { type: 'text', who: 'soobin', text: '“在想...姐姐的事情。”' },
+                { type: 'text', who: 'hyeri', text: '“我什么样的事情呢？”李惠利闭上眼睛，努力去感受，她听见了郑受彬越来越混乱的呼吸声。' },
+                { type: 'text', who: 'soobin', text: '“很好的事情。”郑受彬睁开眼睛，“我们继续吧。”' }
+            ],
+            // 18. 终局：受彬 (6 -> 50)
+            [
+                { type: 'roll', who: 'soobin', val: 6 },
+                { type: 'move', who: 'soobin', to: 50 },
+                { type: 'text', who: 'system', text: '郑受彬投出了6点！棋子稳稳地停在了第50格：【终点】！' },
+                { type: 'text', who: 'soobin', text: '“姐姐我赢了！”郑受彬兴奋地举起双手，像小孩一样抱住李惠利欢呼。' },
+                { type: 'text', who: 'hyeri', text: '“受彬真厉害。”' },
+                { type: 'text', who: 'system', text: '恰好，窗外传来了新年的倒数声。' },
+                { type: 'text', who: 'system', text: '5... 4... 3... 2... 1...' },
+                { type: 'text', who: 'system', text: '“新年快乐！”' },
+                { type: 'text', who: 'soobin', text: '“李惠利，新年快乐。”' },
+                { type: 'text', who: 'hyeri', text: '李惠利把郑受彬抱得更紧了：“以后每一年我都希望和你一起过，我的受彬，新年快乐。”' },
+                { type: 'text', who: 'system', text: '（点击继续，触发掉落物...）' }
+            ]
+        ];
+
+        // 信件内容
+        const letters = {
+            soobin: {
+                content: "给最亲爱的惠利姐姐：\n\n其实比起游戏输赢，我更开心能这样和你坐在一起。\n姐姐总是照顾我，包容我，希望新的一年，我也能成为姐姐的依靠。\n\n谢谢你总是默默保护我。\n我最爱你。\n",
+                sign: "—— 受彬 ✎"
+            },
+            hyeri: {
+                content: "受彬啊：\n\n时间过得真快，居然已经一起走过了这么多路。\n我总是很害怕永远这个词，但看着你笑的样子，就觉得我更愿意去期待我们的“永远。”\n新的一年，我们要去更多地方，吃更多好吃的，祝受彬成为自己理想中最好的演员。。\n\n我爱郑受彬。\n",
+                sign: "—— 惠利 ❀"
+            },
+            cat: {
+                content: "致所有hyebin fans：\n\n你好，我是查理白花猫。\n感谢大家这一整年的彼此陪伴，爱永远是我们最好的礼物。。\n祝愿屏幕前的你，新的一年身体健康，万事如意。和饼栗一起走下去吧！\n\nHappy New Year!\n",
+                sign: "—— 查理白花猫"
+            }
+        };
+
+        // ================= 状态管理 =================
+        
+        let positions = { soobin: 0, hyeri: 0 }; 
+        let multiLetterQueue = []; 
+
+        // UI Elements
+        const dialogBox = document.getElementById('dialog-box');
+        const dialogText = document.getElementById('dialog-text');
+        const nextArrow = document.getElementById('next-arrow');
+        const nameTag = document.getElementById('name-tag');
+        
+        const inlineDiceBtn = document.getElementById('inline-dice-btn');
+        const diceOverlay = document.getElementById('dice-overlay');
+        const bigDice = document.getElementById('big-dice');
+
+        const introContainer = document.getElementById('intro-container');
+        const chatBody = document.getElementById('chat-body');
+        const gameBoard = document.getElementById('game-board-container');
+        const galgameUI = document.getElementById('galgame-ui');
+
+        const letterModal = document.getElementById('letter-modal');
+        const letterChoicePanel = document.getElementById('letter-choice-panel');
+        const letterPaperView = document.getElementById('letter-paper-view');
+        const letterText = document.getElementById('letter-text-container');
+        const letterSign = document.getElementById('letter-sign-container');
+        const endingScreen = document.getElementById('ending-screen');
+
+        const minigameModal = document.getElementById('minigame-modal');
+        const consoleScreen = document.getElementById('console-screen-content');
+        const gameConsole = document.getElementById('game-console');
+
+        function initGame() {
+            renderMap();
+            playIntro();
+        }
+
+        async function playIntro() {
+            for (let msg of chatScript) {
+                await wait(800);
+                const row = document.createElement('div');
+                row.className = `msg-row ${msg.sender === 'blue' ? 'sent' : 'received'}`;
+                const bubble = document.createElement('div');
+                bubble.className = `bubble ${msg.sender}`;
+                bubble.innerText = msg.text;
+                row.appendChild(bubble);
+                chatBody.appendChild(row);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+        }
+
+        function endIntro() {
+            introContainer.style.transition = 'opacity 0.8s';
+            introContainer.style.opacity = '0';
+            setTimeout(() => {
+                introContainer.style.display = 'none';
+                gameBoard.style.opacity = '1';
+                galgameUI.style.opacity = '1';
+                updatePawnVisual('soobin', 0);
+                updatePawnVisual('hyeri', 0);
+                setTimeout(() => { playScript(); }, 500);
+            }, 800);
+        }
+
+        async function playScript() {
+            for (let i = 0; i < scriptFlow.length; i++) {
+                const phase = scriptFlow[i];
+                for (let action of phase) {
+                    await executeAction(action);
+                }
+            }
+            letterModal.style.display = 'flex';
+        }
+
+        function executeAction(action) {
+            return new Promise(async (resolve) => {
+                if (action.type === 'roll') {
+                    setupDialogUI(action.who);
+                    dialogText.innerHTML = `<span style="opacity:0.6; font-size:0.9em;">轮到 ${nameTag.innerText} 行动...</span>`;
+                    nextArrow.classList.remove('show');
+                    inlineDiceBtn.style.display = 'flex';
+                    
+                    const clickHandler = async (e) => {
+                        e.stopPropagation();
+                        inlineDiceBtn.removeEventListener('click', clickHandler);
+                        inlineDiceBtn.style.display = 'none';
+                        await playDiceAnimation(action.who, action.val);
+                        dialogText.innerHTML = `投出了 <strong style="color:var(--soobin-dark)">${action.val}</strong> 点！`;
+                        await wait(500); 
+                        resolve();
+                    };
+                    inlineDiceBtn.addEventListener('click', clickHandler);
+                } 
+                else if (action.type === 'move') {
+                    await movePawn(action.who, action.to);
+                    resolve();
+                } 
+                else if (action.type === 'minigame') {
+                    await runMinigame(action.game);
+                    resolve();
+                }
+                else if (action.type === 'text') {
+                    setupDialogUI(action.who);
+                    dialogText.innerHTML = "";
+                    nextArrow.classList.remove('show');
+                    
+                    let i = 0;
+                    let fullText = action.text;
+                    let isTyping = true;
+                    
+                    const clickHandler = () => {
+                        if (isTyping) {
+                            isTyping = false;
+                            dialogText.innerHTML = fullText;
+                            nextArrow.classList.add('show');
+                        } else {
+                            cleanup();
+                            resolve();
+                        }
+                    };
+                    dialogBox.addEventListener('click', clickHandler);
+                    function cleanup() {
+                        dialogBox.removeEventListener('click', clickHandler);
+                        nextArrow.classList.remove('show');
+                    }
+                    function typeLoop() {
+                        if (!isTyping) return; 
+                        if (i < fullText.length) {
+                            dialogText.innerHTML += fullText.charAt(i);
+                            i++;
+                            setTimeout(typeLoop, 30); 
+                        } else {
+                            isTyping = false;
+                            nextArrow.classList.add('show');
+                        }
+                    }
+                    typeLoop();
+                }
+            });
+        }
+
+        // ================= Minigame Logic =================
+        let gameActive = false;
+        let moleTimer;
+        let moles = [];
+        let score = 0;
+
+        function runMinigame(gameType) {
+            return new Promise(resolve => {
+                minigameModal.style.display = 'flex';
+                setTimeout(() => gameConsole.classList.add('active'), 10);
+                gameActive = true;
+                score = 0;
+                
+                if (gameType === 'mole') startMoleGame(resolve);
+            });
+        }
+
+        function closeMinigame(resolve) {
+            gameActive = false;
+            clearInterval(moleTimer);
+            gameConsole.classList.remove('active');
+            setTimeout(() => {
+                minigameModal.style.display = 'none';
+                resolve();
+            }, 400);
+        }
+
+        function handleGameInput(key) {
+            // Not used for mole game but kept structure
+        }
+
+        // --- Game: Whac-A-Mole ---
+        function startMoleGame(resolve) {
+            consoleScreen.innerHTML = `
+                <div class="minigame-title">打毒唯!</div>
+                <div class="game-score" id="m-score">Hit: 0/8</div>
+                <div id="mole-grid"></div>
+            `;
+            const grid = document.getElementById('mole-grid');
+            moles = [];
+            score = 0;
+            
+            for(let i=0; i<9; i++) {
+                const hole = document.createElement('div');
+                hole.className = 'mole-hole';
+                const mole = document.createElement('div');
+                mole.className = 'mole';
+                mole.innerText = '👾'; // Pixel Monster Icon
+                // Click handler
+                hole.onmousedown = (e) => {
+                    e.preventDefault();
+                    if(mole.classList.contains('up')) {
+                        mole.classList.remove('up');
+                        score++;
+                        document.getElementById('m-score').innerText = `Hit: ${score}/8`;
+                        if(score >= 8) {
+                            clearInterval(moleTimer);
+                            consoleScreen.innerHTML = '<h2 style="color:red; margin-top:60px;">赶走啦!</h2>';
+                            setTimeout(() => closeMinigame(resolve), 1500);
+                        }
+                    }
+                };
+                // Touch support
+                hole.ontouchstart = hole.onmousedown;
+                
+                hole.appendChild(mole);
+                grid.appendChild(hole);
+                moles.push(mole);
+            }
+
+            moleTimer = setInterval(() => {
+                const randomMole = moles[Math.floor(Math.random() * moles.length)];
+                randomMole.classList.add('up');
+                setTimeout(() => randomMole.classList.remove('up'), 800);
+            }, 900);
+        }
+
+
+        // 信件逻辑
+        function showLetter(type) {
+            letterChoicePanel.style.display = 'none';
+            if (type === 'all') {
+                multiLetterQueue = ['soobin', 'hyeri', 'cat'];
+                displaySingleLetter(multiLetterQueue.shift());
+            } else {
+                multiLetterQueue = [];
+                displaySingleLetter(type);
+            }
+        }
+
+        function displaySingleLetter(key) {
+            letterPaperView.style.display = 'block';
+            letterText.innerText = letters[key].content;
+            letterSign.innerText = letters[key].sign;
+        }
+
+        function closeLetter() {
+            if (multiLetterQueue.length > 0) {
+                displaySingleLetter(multiLetterQueue.shift());
+            } else {
+                letterModal.style.display = 'none';
+                triggerEnding();
+            }
+        }
+
+        function triggerEnding() {
+            endingScreen.style.display = 'flex';
+        }
+
+        function playDiceAnimation(who, val) {
+            return new Promise(async (resolve) => {
+                if (who === 'soobin') bigDice.className = 'dice-style-soobin';
+                else bigDice.className = 'dice-style-hyeri';
+                diceOverlay.style.display = 'flex';
+                bigDice.innerText = "";
+                bigDice.classList.remove('anim-roll-in');
+                void bigDice.offsetWidth; 
+                bigDice.classList.add('anim-roll-in');
+                await wait(800);
+                bigDice.innerText = val; 
+                await wait(1000); 
+                diceOverlay.style.display = 'none';
+                resolve();
+            });
+        }
+
+        function setupDialogUI(who) {
+            nameTag.style.border = 'none';
+            if (who === 'soobin') {
+                nameTag.innerText = "郑受彬";
+                nameTag.style.background = 'var(--soobin-color)';
+                nameTag.style.color = '#8e6e0f';
+            } else if (who === 'hyeri') {
+                nameTag.innerText = "李惠利";
+                nameTag.style.background = 'var(--hyeri-color)';
+                nameTag.style.color = 'white';
+            } else if (who === 'seulgi') {
+                nameTag.innerText = "禹瑟琪";
+                nameTag.style.background = 'var(--seulgi-color)';
+                nameTag.style.color = '#555'; 
+                nameTag.style.border = '1px solid #ddd';
+            } else if (who === 'jaei') {
+                nameTag.innerText = "刘在伊";
+                nameTag.style.background = 'var(--jaei-color)';
+                nameTag.style.color = '#005f73'; 
+            } else {
+                nameTag.innerText = "系统";
+                nameTag.style.background = '#eee';
+                nameTag.style.color = '#888';
+            }
+        }
+
+        function renderMap() {
+            const grid = document.getElementById('grid-map');
+            const pawns = document.querySelectorAll('.pawn');
+            grid.innerHTML = '';
+            mapData.forEach((cellData, index) => {
+                const cell = document.createElement('div');
+                cell.className = `map-cell type-${cellData.type}`;
+                cell.id = `cell-${index}`;
+                const text = cellData.t.replace(/\n/g, '<br>');
+                cell.innerHTML = `<span class="cell-id">${index}</span>${text}`;
+                if (index === 17) cell.classList.add('type-mystery');
+                grid.appendChild(cell);
+            });
+            pawns.forEach(p => grid.appendChild(p));
+        }
+
+        function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        function movePawn(who, targetIndex) {
+            return new Promise(resolve => {
+                const pawn = document.getElementById(`pawn-${who}`);
+                pawn.classList.add('active');
+                positions[who] = targetIndex;
+                updatePawnVisual(who, targetIndex);
+                const cell = document.getElementById(`cell-${targetIndex}`);
+                if (cell) cell.scrollIntoView({behavior: "smooth", block: "center", inline: "center"});
+                setTimeout(() => {
+                    pawn.classList.remove('active');
+                    resolve();
+                }, 800);
+            });
+        }
+
+        function updatePawnVisual(char, index) {
+            if (index >= mapData.length) index = mapData.length - 1;
+            const cell = document.getElementById(`cell-${index}`);
+            const pawn = document.getElementById(`pawn-${char}`);
+            const x = cell.offsetLeft + (cell.offsetWidth / 2) - 20; 
+            const y = cell.offsetTop + (cell.offsetHeight / 2) - 20;
+            const offsetX = char === 'soobin' ? -8 : 8;
+            const offsetY = char === 'soobin' ? -8 : 8;
+            pawn.style.left = (x + offsetX) + 'px';
+            pawn.style.top = (y + offsetY) + 'px';
+            if (index === 0) pawn.classList.add('at-start');
+            else pawn.classList.remove('at-start');
+        }
+
+        window.onresize = () => {
+            updatePawnVisual('soobin', positions.soobin);
+            updatePawnVisual('hyeri', positions.hyeri);
+        };
+
+        initGame();
+
+    </script>
+</body>
+</html>
